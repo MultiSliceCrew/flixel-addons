@@ -314,7 +314,7 @@ class FlxRuntimeShader extends FlxGraphicsShader
 	 */
 	public static var warnings:Bool = true;
 
-	public var time(default, null):Float = 0;
+	public var shaderTime(default, null):Float = 0;
 
 	public function hasParameter(name:String):Bool
 	{
@@ -418,15 +418,15 @@ class FlxRuntimeShader extends FlxGraphicsShader
 
 	public function advanceTime(elapsed:Float, name:String = 'iTime'):Float
 	{
-		time += elapsed;
+		shaderTime += elapsed;
 		if (hasParameter(name))
-			setValue(name, time);
-		return time;
+			setValue(name, shaderTime);
+		return shaderTime;
 	}
 
 	public function resetTime(name:String = 'iTime'):Void
 	{
-		time = 0;
+		shaderTime = 0;
 		if (hasParameter(name))
 			setValue(name, 0.0);
 	}
