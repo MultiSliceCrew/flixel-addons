@@ -474,6 +474,78 @@ class FlxRuntimeShader extends FlxGraphicsShader
 			trace('[WARN] $message');
 	}
 
+	public static var lastError(default, null):Null<String> = null;
+
+	@:access(openfl.display.Shader)
+	@:access(openfl.display3D.Context3D)
+	public function check():Null<String>
+	{
+		var context = flixel.FlxG.stage != null ? flixel.FlxG.stage.context3D : null;
+		if (context == null && __context == null)
+			return null;
+		var error:Null<String> = null;
+		var previous = openfl.display.Shader.onCompileError;
+		openfl.display.Shader.onCompileError = (shader, type, message) -> {
+			if (shader == this)
+			{
+				error = message;
+				return true;
+			}
+			return previous != null && previous(shader, type, message);
+		};
+		try
+		{
+			if (__context == null)
+				__context = context;
+			__glSourceDirty = true;
+			program = null;
+			__init();
+		}
+		catch (e:Dynamic)
+		{
+			if (error == null)
+				error = Std.string(e);
+		}
+		openfl.display.Shader.onCompileError = previous;
+		return error;
+	}
+
+	public static function create(?fragmentSource:String, ?vertexSource:String, fixSource:Bool = true):Null<FlxRuntimeShader>
+	{
+		lastError = null;
+		var shader:Null<FlxRuntimeShader> = null;
+		try
+		{
+			shader = new FlxRuntimeShader(fragmentSource, vertexSource);
+			lastError = shader.check();
+		}
+		catch (e:Dynamic)
+		{
+			lastError = Std.string(e);
+		}
+		if (lastError == null && shader != null)
+			return shader;
+		if (!fixSource || fragmentSource == null)
+			return null;
+		var fixed:String = FlxShaderSource.fix(fragmentSource);
+		if (fixed == fragmentSource)
+			return null;
+		var firstError:Null<String> = lastError;
+		try
+		{
+			shader = new FlxRuntimeShader(fixed, vertexSource);
+			lastError = shader.check();
+		}
+		catch (e:Dynamic)
+		{
+			lastError = Std.string(e);
+		}
+		if (lastError == null)
+			return shader;
+		lastError = firstError + '\n' + lastError;
+		return null;
+	}
+
 	public function toString():String
 	{
 		return 'FlxRuntimeShader';
