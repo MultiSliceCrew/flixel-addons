@@ -551,11 +551,33 @@ class FlxRuntimeShader extends FlxGraphicsShader
 		return 'FlxRuntimeShader';
 	}
 
+	static final MUL_CALL:EReg = ~/(^|[^A-Za-z0-9_.])mul\s*\(/;
+	static final MUL_DECLARED:EReg = ~/(^|[^A-Za-z0-9_])(void|float|int|bool|[bi]?vec[234]|mat[234](x[234])?)\s+mul\s*\(|#define\s+mul\b/;
+	static inline final MUL_DEFINE:String = "#define mul(a, b) ((a) * (b))";
+
+	public static function addCompatDefines(source:String):String
+	{
+		if (source == null || !MUL_CALL.match(source) || MUL_DECLARED.match(source))
+			return source;
+		if (source.indexOf("#pragma header") != -1)
+			return source.replace("#pragma header", "#pragma header\n" + MUL_DEFINE);
+		final lines:Array<String> = source.split("\n");
+		var insertAt:Int = 0;
+		for (i in 0...lines.length)
+		{
+			final line:String = lines[i].trim();
+			if (line.startsWith("#version") || line.startsWith("#extension"))
+				insertAt = i + 1;
+		}
+		lines.insert(insertAt, MUL_DEFINE);
+		return lines.join("\n");
+	}
+
 	@:noCompletion
 	private override function set_glFragmentSource(value:String):String
 	{
 		if (value != null)
-			value = value.replace("#pragma header", glFragmentHeaderRaw).replace("#pragma body", glFragmentBodyRaw);
+			value = addCompatDefines(value).replace("#pragma header", glFragmentHeaderRaw).replace("#pragma body", glFragmentBodyRaw);
 			
 		if (value != __glFragmentSource)
 			__glSourceDirty = true;
